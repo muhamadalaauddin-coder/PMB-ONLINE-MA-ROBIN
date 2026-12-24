@@ -14,7 +14,6 @@ import {
   BookOpen,
   ArrowRight,
   Database,
-  Code2,
   X,
   Upload,
   RefreshCw,
@@ -33,7 +32,6 @@ import {
   ZoomOut,
   Maximize2,
 } from 'lucide-react';
-import { CODE_GS_SOURCE, INDEX_HTML_SOURCE } from './data/gasSource';
 import {
   generateRegistrationPDF,
   RegistrationData,
@@ -161,7 +159,7 @@ export default function App() {
   // =========================================================================
   // APPLICATION MAIN STATE
   // =========================================================================
-  const [activeTab, setActiveTab] = useState<'form' | 'gas_code' | 'database'>('form');
+  const [activeTab, setActiveTab] = useState<'form' | 'database'>('form');
 
   // Form State
   const [noRegistrasi, setNoRegistrasi] = useState('PMBM-2026-0001');
@@ -208,7 +206,6 @@ export default function App() {
   // UI Flow States
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isBrosurOpen, setIsBrosurOpen] = useState(false);
-  const [isTroubleshootOpen, setIsTroubleshootOpen] = useState(false);
   const [activeBrosurPage, setActiveBrosurPage] = useState<1 | 2>(1);
   const [brosurZoom, setBrosurZoom] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -219,10 +216,6 @@ export default function App() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [dbSearch, setDbSearch] = useState('');
-
-  // Code Viewer State
-  const [codeFileTab, setCodeFileTab] = useState<'code.gs' | 'index.html'>('code.gs');
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
   // Simulated Database rows
   const [registeredRows, setRegisteredRows] = useState<StoredRow[]>(() => {
@@ -544,26 +537,6 @@ export default function App() {
     }
   };
 
-  // Copy code utility
-  const handleCopyCode = (text: string, label: string) => {
-    navigator.clipboard.writeText(text.trim());
-    setCopyFeedback(label);
-    setTimeout(() => setCopyFeedback(null), 3000);
-  };
-
-  // Download code utility
-  const handleDownloadFile = (content: string, filename: string) => {
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div
       className="min-h-screen text-slate-800 antialiased relative"
@@ -648,66 +621,47 @@ export default function App() {
             </div>
           </div>
 
-          {/* Nav Segmented Controls */}
-          <nav className="flex items-center gap-1.5 p-1 bg-black/30 rounded-xl border border-white/10">
-            <button
-              onClick={() => setActiveTab('form')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'form'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-200 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <FileText className="w-4 h-4" />
-              <span>Form PMBM</span>
-            </button>
+          {/* Nav Segmented Controls (Hanya muncul untuk Admin setelah login) */}
+          {isAdminLoggedIn && (
+            <nav className="flex items-center gap-1.5 p-1 bg-black/30 rounded-xl border border-white/10">
+              <button
+                onClick={() => setActiveTab('form')}
+                className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                  activeTab === 'form'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>Form PMBM</span>
+              </button>
 
-            <button
-              onClick={() => setActiveTab('gas_code')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'gas_code'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-200 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <Code2 className="w-4 h-4 text-emerald-300" />
-              <span>Salin Kode GAS</span>
-            </button>
+              <button
+                onClick={() => setActiveTab('database')}
+                className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                  activeTab === 'database'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                <Database className="w-4 h-4 text-emerald-300" />
+                <span className="hidden md:inline">Rekap Data & Excel</span>
+                <span className="md:hidden">Data</span>
+                <span className="text-[11px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded-full font-bold">
+                  {registeredRows.length}
+                </span>
+              </button>
+            </nav>
+          )}
 
-            <button
-              onClick={() => setActiveTab('database')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'database'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-200 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <Database className="w-4 h-4 text-emerald-300" />
-              <span className="hidden md:inline">Sheet1</span>
-              <span className="md:hidden">Data</span>
-              <span className="text-[11px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded-full">
-                {registeredRows.length}
-              </span>
-            </button>
-          </nav>
-
-          {/* Action Brosur, Solusi Blank Putih & Mode Edit Button */}
+          {/* Action Brosur & Mode Edit Button */}
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setIsTroubleshootOpen(true)}
-              className="hidden md:flex px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:text-white bg-amber-950/60 hover:bg-amber-900 rounded-xl border border-amber-500/40 transition-all items-center gap-1.5"
-              title="Solusi Layar Blank Putih Google Apps Script"
-            >
-              <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-              <span>Solusi Blank Putih</span>
-            </button>
-
-            <button
               onClick={() => setIsBrosurOpen(true)}
-              className="hidden sm:flex px-3 py-1.5 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 rounded-xl border border-white/20 transition-all items-center gap-1.5"
+              className="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white bg-white/15 hover:bg-white/25 rounded-xl border border-white/20 transition-all flex items-center gap-1.5 shadow-sm"
             >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Brosur</span>
+              <BookOpen className="w-4 h-4 text-emerald-300" />
+              <span>Brosur Informasi</span>
             </button>
 
             {/* Mode Edit Toggle Button */}
@@ -779,23 +733,14 @@ export default function App() {
               </p>
 
               {/* Action Buttons Header */}
-              <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+              <div className="flex items-center justify-center mt-4">
                 <button
                   type="button"
                   onClick={() => setIsBrosurOpen(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-semibold border border-white/30 backdrop-blur-md transition-all shadow-sm"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-semibold border border-white/30 backdrop-blur-md transition-all shadow-sm hover:scale-105 active:scale-95"
                 >
                   <BookOpen className="w-4 h-4 text-emerald-300" />
-                  Lihat Brosur PMBM (Hal 1 & 2)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsTroubleshootOpen(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 text-xs sm:text-sm font-bold border border-amber-400/50 backdrop-blur-md transition-all shadow-sm"
-                >
-                  <AlertCircle className="w-4 h-4 text-amber-300 animate-pulse" />
-                  <span>Mengapa Blank Putih di Apps Script? [Solusi]</span>
+                  <span>Lihat Brosur Informasi PMBM (Hal 1 & 2)</span>
                 </button>
               </div>
             </div>
@@ -1452,223 +1397,7 @@ export default function App() {
         )}
 
         {/* =============================================================== */}
-        {/* VIEW 2: SALIN KODE GOOGLE APPS SCRIPT (code.gs & index.html) */}
-        {/* =============================================================== */}
-        {activeTab === 'gas_code' && (
-          <div className="space-y-6">
-            <div className="bg-white/95 backdrop-blur-xl border border-white/40 rounded-3xl p-6 sm:p-8 shadow-2xl">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-                <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-                    <Code2 className="w-3.5 h-3.5" />
-                    Master 2 File PMBM Saja
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                    Kode Google Apps Script Siap Deploy
-                  </h2>
-                  <p className="text-slate-600 text-xs sm:text-sm mt-1">
-                    Sesuai instruksi master: Hanya 2 file (<code>code.gs</code> dan <code>index.html</code>) tanpa
-                    dependensi eksternal lain.
-                  </p>
-                </div>
-
-                {/* File Switcher Tabs */}
-                <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
-                  <button
-                    onClick={() => setCodeFileTab('code.gs')}
-                    className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                      codeFileTab === 'code.gs'
-                        ? 'bg-[#2E8B57] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    1. code.gs (Backend)
-                  </button>
-                  <button
-                    onClick={() => setCodeFileTab('index.html')}
-                    className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                      codeFileTab === 'index.html'
-                        ? 'bg-[#2E8B57] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    2. index.html (Frontend)
-                  </button>
-                </div>
-              </div>
-
-              {/* Action Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="text-xs font-mono text-slate-500">
-                  File aktif: <span className="text-[#2E8B57] font-bold">{codeFileTab}</span> •{' '}
-                  {codeFileTab === 'code.gs' ? 'Spreadsheet & PDF Backend' : 'Modern Glassmorphic HTML & JS'}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() =>
-                      handleCopyCode(
-                        codeFileTab === 'code.gs' ? CODE_GS_SOURCE : INDEX_HTML_SOURCE,
-                        codeFileTab
-                      )
-                    }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
-                  >
-                    {copyFeedback === codeFileTab ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>Tersalin!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" />
-                        <span>Salin {codeFileTab}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={() =>
-                      handleDownloadFile(
-                        codeFileTab === 'code.gs' ? CODE_GS_SOURCE : INDEX_HTML_SOURCE,
-                        codeFileTab
-                      )
-                    }
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-all"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Unduh File</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Peringatan Masalah Layar Blank Putih */}
-              <div className="mb-4 p-4 bg-gradient-to-r from-red-50 to-amber-50 border-2 border-red-300 rounded-2xl shadow-xs">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="font-extrabold text-red-950 text-xs sm:text-sm">
-                        Layar Web App Muncul "Blank Putih"? Ini Solusinya!
-                      </div>
-                      <p className="text-xs text-red-800 leading-relaxed mt-0.5">
-                        Paling sering terjadi karena Anda menyalin file <code>index.html</code> dari root editor (yang memanggil <code>src/main.tsx</code>). Yang benar: Klik tab <b>"2. index.html"</b> lalu klik tombol hijau <b>"Salin index.html"</b>.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsTroubleshootOpen(true)}
-                    className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-sm flex items-center gap-1"
-                  >
-                    <span>Buka Panduan Solusi</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Code Box with Syntax Display */}
-              <div className="mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center justify-between">
-                <span>⚠️ <strong>Penting:</strong> Kode di bawah adalah JavaScript Google Apps Script murni tanpa kata kunci <code>export</code>. Jangan menyalin dari file TypeScript!</span>
-                <span className="font-mono text-[11px] bg-amber-200/70 px-2 py-0.5 rounded text-amber-950 font-bold">{codeFileTab}</span>
-              </div>
-
-              <div className="relative rounded-2xl bg-slate-950 p-4 font-mono text-xs text-slate-200 overflow-x-auto max-h-[500px] border border-slate-800 leading-relaxed">
-                <pre>{codeFileTab === 'code.gs' ? CODE_GS_SOURCE : INDEX_HTML_SOURCE}</pre>
-              </div>
-
-              {/* Panduan Deploy Langkah demi Langkah */}
-              <div className="mt-8 bg-gradient-to-br from-emerald-50 via-teal-50 to-white border border-emerald-300 rounded-3xl p-6 sm:p-8 shadow-sm">
-                <div className="flex items-center gap-2.5 mb-4">
-                  <div className="w-8 h-8 rounded-xl bg-[#2E8B57] text-white flex items-center justify-center font-bold text-sm">
-                    <Check className="w-4 h-4 stroke-[3]" />
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-[#2E8B57] text-base sm:text-lg">
-                      Tutorial Lengkap Cara Pasang di Google Apps Script (0 Sampai Siap Pakai)
-                    </h4>
-                    <p className="text-xs text-slate-500">Ikuti 6 langkah mudah berikut untuk menerbitkan formulir PMBM di Google Workspace Anda</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  {/* Langkah 1 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">1</span>
-                      <span>Siapkan Google Spreadsheet Baru</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Buka Google Drive atau <strong>sheets.google.com</strong>, buat Spreadsheet baru dan beri judul <code>PMBM MA Raudlatut Tholibin 2026</code>.
-                    </p>
-                  </div>
-
-                  {/* Langkah 2 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">2</span>
-                      <span>Buka Editor Apps Script</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Di dalam Spreadsheet tersebut, klik menu <strong>Ekstensi (Extensions)</strong> &gt; pilih <strong>Apps Script</strong>. Tab editor skrip baru akan terbuka.
-                    </p>
-                  </div>
-
-                  {/* Langkah 3 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">3</span>
-                      <span>Tempel Kode File 1: code.gs</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Klik tab <strong>1. code.gs</strong> di atas, klik tombol <strong>Salin code.gs</strong>, lalu hapus semua teks di file <code>Code.gs</code> di editor Google dan tempelkan. Simpan (Ctrl+S).
-                    </p>
-                  </div>
-
-                  {/* Langkah 4 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">4</span>
-                      <span>Buat File 2: index.html</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Di panel sebelah kiri editor Apps Script samping tulisan File, klik ikon <strong>+</strong> &gt; pilih <strong>HTML</strong> &gt; ketik nama <code>index</code> (tanpa .html). Lalu salin & tempel kode dari tab <strong>2. index.html</strong>. Simpan.
-                    </p>
-                  </div>
-
-                  {/* Langkah 5 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">5</span>
-                      <span>Deploy sebagai Web App (Aplikasi Web)</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Klik tombol biru <strong>Deploy (Terapkan)</strong> di kanan atas &gt; <strong>New deployment</strong> &gt; klik ikon gerigi &gt; pilih <strong>Web app</strong>. Atur <em>Who has access</em> ke <strong>Anyone (Siapa saja)</strong> &gt; klik <strong>Deploy</strong>.
-                    </p>
-                  </div>
-
-                  {/* Langkah 6 */}
-                  <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                    <div className="flex items-center gap-2 mb-2 font-bold text-xs text-[#2E8B57]">
-                      <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-[11px]">6</span>
-                      <span>Otorisasi Izin & Dapatkan Link</span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Saat diminta izin, klik <em>Authorize access</em> &gt; pilih email Anda &gt; klik <em>Advanced (Lanjutan)</em> &gt; klik <em>Go to PMBM (unsafe)</em> &gt; klik <em>Allow (Izinkan)</em>. Salin URL link web yang muncul untuk disebarkan!
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-                  💡 <strong>Catatan Otomatis:</strong> Folder Drive bernama <code>PMBM</code> dan sheet bernama <code>Sheet1</code> lengkap dengan header hijau emerald akan otomatis terbuat saat formulir pertama kali dijalankan.
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* =============================================================== */}
-        {/* VIEW 3: SIMULASI DATABASE SPREADSHEET (Sheet1) & EXCEL EXPORT */}
+        {/* VIEW 2: DATABASE SPREADSHEET (Sheet1) & EXCEL EXPORT (KHUSUS ADMIN) */}
         {/* =============================================================== */}
         {activeTab === 'database' && (
           <div className="space-y-6">
@@ -2511,154 +2240,6 @@ export default function App() {
                   <span>Simpan Perubahan</span>
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* MODAL SOLUSI LAYAR BLANK PUTIH APPS SCRIPT */}
-      {/* ================================================================= */}
-      {isTroubleshootOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setIsTroubleshootOpen(false)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-300 p-6 sm:p-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
-                  <AlertCircle className="w-6 h-6 text-amber-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                    Solusi Cepat: Layar Blank Putih di Apps Script
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Berikut 5 penyebab layar putih kosong dan langkah mudah memperbaikinya dalam 1 menit:
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsTroubleshootOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 py-4 text-xs sm:text-sm text-slate-700">
-              {/* Solusi 1 */}
-              <div className="p-4 rounded-2xl bg-red-50 border border-red-200">
-                <div className="font-extrabold text-red-900 flex items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-red-200 text-red-800 flex items-center justify-center text-xs">1</span>
-                  Penyebab #1: Anda Menyalin File index.html yang Salah (Paling Sering Terjadi)
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  File <code>/index.html</code> di root proyek Vite adalah pembungkus React yang memanggil <code>src/main.tsx</code>. Karena di server Google Apps Script tidak ada file <code>main.tsx</code>, peramban menjadi putih polos tanpa konten apapun.
-                </p>
-                <div className="mt-2.5 p-2 bg-white rounded-xl border border-red-200 text-xs font-semibold text-emerald-800 flex flex-wrap items-center justify-between gap-2">
-                  <span>✅ <strong>Solusi:</strong> Salin file frontend lengkap dari tombol di bawah:</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(INDEX_HTML_SOURCE, 'index.html')}
-                    className="px-3 py-1.5 bg-[#2E8B57] hover:bg-[#257347] text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{copyFeedback === 'index.html' ? 'Tersalin!' : 'Salin index.html yang Benar'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Solusi 2 */}
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
-                <div className="font-extrabold text-amber-900 flex items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-amber-200 text-amber-800 flex items-center justify-center text-xs">2</span>
-                  Penyebab #2: Belum Membuat File 'index' di Google Apps Script
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  Google Apps Script membutuhkan file HTML terpisah bernama <code>index</code> agar fungsi <code>doGet()</code> dapat menampilkannya ke pengunjung.
-                </p>
-                <p className="text-amber-900 font-semibold text-xs mt-1">
-                  👉 <strong>Cara:</strong> Di editor Apps Script sebelah kiri samping tulisan <b>Files</b>, klik tanda <b>+</b> &gt; pilih <b>HTML</b> &gt; ketik nama <code>index</code> (tanpa .html). Lalu tempel kode index.html.
-                </p>
-              </div>
-
-              {/* Solusi 3 */}
-              <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200">
-                <div className="font-extrabold text-blue-900 flex items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center text-xs">3</span>
-                  Penyebab #3: Konflik Multi-Akun Google di Google Chrome
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  Jika peramban Chrome Anda sedang login lebih dari satu akun Google (misal akun pribadi dan akun madrasah), Google Apps Script sering menampilkan layar putih kosong (<i>about:blank</i>) karena sistem otorisasi Google bingung.
-                </p>
-                <p className="text-blue-900 font-semibold text-xs mt-1">
-                  👉 <strong>Solusi Mudah:</strong> Salin link Web App Anda, buka di <strong>Jendela Penyamaran (Incognito Window / Ctrl+Shift+N)</strong> atau di profil Chrome baru.
-                </p>
-              </div>
-
-              {/* Solusi 4 */}
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <div className="font-extrabold text-[#2E8B57] flex items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-emerald-200 text-emerald-800 flex items-center justify-center text-xs">4</span>
-                  Penyebab #4: Klik Tombol "Jalankan" (Run) di Editor Apps Script
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  Tombol "Jalankan" pada fungsi <code>doGet</code> di editor Apps Script <strong>hanya menjalankan log di belakang layar</strong>, bukan untuk membuka web.
-                </p>
-                <p className="text-[#2E8B57] font-semibold text-xs mt-1">
-                  👉 <strong>Solusi:</strong> Klik tombol biru <strong>Deploy (Terapkan)</strong> di kanan atas &gt; pilih <strong>New deployment</strong> &gt; pilih jenis <strong>Web app</strong> &gt; Who has access: <strong>Anyone (Siapa saja)</strong> &gt; klik Deploy &gt; buka link URL Web App yang muncul.
-                </p>
-              </div>
-
-              {/* Solusi 5 */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="font-extrabold text-slate-800 flex items-center gap-2 mb-1">
-                  <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center text-xs">5</span>
-                  Penyebab #5: Setiap Ada Perubahan Kode, Wajib Deploy "New version"
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  Di Google Apps Script, jika Anda mengedit kode tapi tidak membuat versi baru saat Deploy, link web lama akan tetap memuat kode lama.
-                </p>
-                <p className="text-slate-800 font-semibold text-xs mt-1">
-                  👉 <strong>Cara:</strong> Klik <b>Deploy</b> &gt; <b>Manage deployments</b> &gt; klik ikon <b>Pensil (Edit)</b> &gt; pada Version pilih <b>New version</b> &gt; klik <b>Deploy</b>.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCopyCode(CODE_GS_SOURCE, 'code.gs')}
-                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{copyFeedback === 'code.gs' ? 'Tersalin!' : 'Salin 1. code.gs'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleCopyCode(INDEX_HTML_SOURCE, 'index.html')}
-                  className="px-3.5 py-2 bg-[#2E8B57] hover:bg-[#257347] text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{copyFeedback === 'index.html' ? 'Tersalin!' : 'Salin 2. index.html'}</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsTroubleshootOpen(false)}
-                className="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs"
-              >
-                Tutup Panduan
-              </button>
             </div>
           </div>
         </div>
